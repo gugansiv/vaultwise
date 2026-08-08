@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id        String   @id @default(cuid())
+  name      String
+  type      String
+  balance   Float
+  currency  String   @default("USD")
+  icon      String   @default("landmark")
+  color     String   @default("#10b981")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions          Transaction[]
+  budgets               Budget[]
+  sentTransfers         Transfer[] @relation("TransferFrom")
+  receivedTransfers     Transfer[] @relation("TransferTo")
+  recurringTransactions RecurringTransaction[]
+}
+
+model Category {
+  id        String  @id @default(cuid())
+  name      String
+  icon      String  @default("tag")
+  color     String  @default("#10b981")
+  type      String
+  createdAt DateTime @default(now())
+
+  transactions          Transaction[]
+  recurringTransactions RecurringTransaction[]
+  budgets               Budget[]
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  amount      Float
+  type        String
+  description String
+  date        DateTime
+  note        String?
+  accountId   String
+  categoryId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  account  Account  @relation(fields: [accountId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+}
+
+model Budget {
+  id        String   @id @default(cuid())
+  name      String
+  amount    Float
+  spent     Float    @default(0)
+  period    String   @default("monthly")
+  currency  String   @default("USD")
+  startDate DateTime @default(now())
+  accountId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  account    Account? @relation(fields: [accountId], references: [id])
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+}
+
+model Transfer {
+  id            String   @id @default(cuid())
+  amount        Float
+  description   String
+  date          DateTime
+  note          String?
+  fromAccountId String
+  toAccountId   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  fromAccount Account @relation("TransferFrom", fields: [fromAccountId], references: [id])
+  toAccount   Account @relation("TransferTo", fields: [toAccountId], references: [id])
+}
+
+model RecurringTransaction {
+  id          String    @id @default(cuid())
+  description String
+  amount      Float
+  type        String
+  frequency   String
+  nextDate    DateTime
+  endDate     DateTime?
+  isActive    Boolean   @default(true)
+  accountId   String
+  categoryId  String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  account  Account  @relation(fields: [accountId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+}
+
+model Note {
+  id           String    @id @default(cuid())
+  title        String
+  content      String?
+  priority     String    @default("none")
+  reminderDate DateTime?
+  reminderTime String?
+  linkedType   String?
+  linkedId     String?
+  isCompleted  Boolean   @default(false)
+  tags         String    @default("")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
